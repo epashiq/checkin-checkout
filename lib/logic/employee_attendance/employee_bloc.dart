@@ -68,43 +68,6 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
         log("Status Fetch Error: $e");
       }
     });
-
-    // on<CheckinEvent>((event, emit) async {
-    //   emit(state.copyWith(isLoading: true));
-
-    //   final model = EmployeeCheckInModel(
-    //     logType: "IN",
-    //     time: DateTime.now(),
-    //     image: state.data!.image,
-    //     imageOdo: state.data!.imageOdo,
-    //     odometerValue: state.data!.odometerValue,
-    //     latitude: state.data!.latitude?.toString(),
-    //     longitude: state.data!.longitude?.toString(),
-    //     fileType: "image",
-    //   );
-
-    //   await checkInService.checkIn(model);
-
-    //   emit(state.copyWith(isLoading: false, message: "Check In Success"));
-    // });
-
-    // on<CheckOutEvent>((event, emit) async {
-    //   emit(state.copyWith(isLoading: true));
-
-    //   final model = EmployeeCheckInModel(
-    //     logType: "Out ",
-    //     time: DateTime.now(),
-    //     image: state.data!.image,
-    //     imageOdo: state.data!.imageOdo,
-    //     odometerValue: state.data!.odometerValue,
-    //     latitude: state.data!.latitude?.toString(),
-    //     longitude: state.data!.longitude?.toString(),
-    //     fileType: "image",
-    //   );
-
-    //   await checkInService.checkOut(model);
-    //   emit(state.copyWith(isLoading: false, message: 'Check out success'));
-    // });
   }
   Future<void> onCheckin(
     CheckinEvent event,
@@ -155,12 +118,19 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
           message: "Check In Success ",
           data: result,
           lastCheckIntime: DateTime.now(),
-          
         ),
       );
     } catch (e) {
       log("Check In Error: $e");
-      emit(state.copyWith(isLoading: false));
+      final errorMessage = e.toString().replaceFirst('Exception', '');
+
+      emit(
+        state.copyWith(
+          isLoading: false,
+          isCheckedIn: state.isCheckedIn,
+          message: errorMessage,
+        ),
+      );
     }
   }
 
@@ -190,8 +160,9 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
         image: imageBase64,
         imageOdo: imageOdoBase64,
         odometerValue: state.selectedOdometer,
-
         fileType: "image",
+        latitude: '10.12345',
+        longitude: '76.54321',
       );
 
       final result = await checkInService.checkOut(model);
@@ -210,7 +181,14 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
       );
     } catch (e) {
       log("Check out Error: $e");
-      emit(state.copyWith(isLoading: false));
+      final errorMessage = e.toString().replaceFirst('Exception', '');
+      emit(
+        state.copyWith(
+          isLoading: false,
+          isCheckedIn: state.isCheckedIn,
+          message: errorMessage,
+        ),
+      );
     }
   }
 }
