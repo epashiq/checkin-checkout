@@ -1,44 +1,5 @@
-// import 'dart:developer';
-
-// import 'package:bloc_test/constants/constants.dart';
-// import 'package:bloc_test/model/auth_model.dart';
-// import 'package:dio/dio.dart';
-// import 'package:shared_preferences/shared_preferences.dart';
-
-// class AuthService {
-//   final dio = Dio();
-
-//   Future<AuthModel> login(String username, String password) async {
-//     try {
-//       final response = await dio.post(
-//         Constants.loginUrl,
-//         options: Options(headers: {"Content-Type": "application/json"}),
-//         data: {'username': username, 'password': password},
-//       );
-
-//       if (response.statusCode == 200) {
-//         log(response.data.toString());
-//         return AuthModel.fromJson(response.data);
-//         // final auth = AuthModel.fromJson(response.data);
-
-//         // final prefs = await SharedPreferences.getInstance();
-//         // if (auth.message!.token != null) {
-//         //   await prefs.setString('token', auth.message!.token!);
-//         //   log('token saved');
-//         // }
-//         // return auth;
-//       } else {
-//         throw Exception();
-//       }
-//     } catch (e) {
-//       log('Login failed $e');
-//       throw Exception(e);
-//     }
-//   }
-// }
 
 import 'dart:developer';
-
 import 'package:bloc_test/constants/constants.dart';
 import 'package:bloc_test/model/auth_model.dart';
 import 'package:dio/dio.dart';
@@ -95,15 +56,18 @@ class AuthService {
     }
   }
 
-  Future<void> removeToken() async {
+  Future<void> logout() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('auth_token');
-      log('Token removed successfully');
+      log(' logout successfully');
     } catch (e) {
-      log('Failed to remove token: $e');
+      log('Logout failed, Failed to remove token: $e');
     }
   }
+
+
+ 
 
   Future<bool> isLoggedIn() async {
     final token = await getToken();

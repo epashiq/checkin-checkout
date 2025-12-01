@@ -14,11 +14,32 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       try {
         final result = await authService.login(event.userName, event.password);
 
-        emit(state.copyWith(isLoading: false, user: result,token: result.message!.token));
+        emit(
+          state.copyWith(
+            isLoading: false,
+            user: result,
+            token: result.message!.token,
+          ),
+        );
         log('login succesful');
       } catch (e) {
         emit(state.copyWith(isLoading: false));
       }
+    });
+    on<LogoutEvent>((event,emit)async{
+      emit(state.copyWith(isLoading: true));
+
+      try {
+        await authService.logout();
+
+        emit(state.copyWith(isLoading: true,user: null,token: null));
+
+        log('Logout success');
+      } catch (e) {
+        emit(state.copyWith(isLoading: false));
+        log('Logout failed $e');
+      }
+
     });
   }
 }

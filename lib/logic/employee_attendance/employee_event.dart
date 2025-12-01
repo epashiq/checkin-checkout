@@ -1,8 +1,6 @@
 abstract class EmployeeEvent {}
 
-class CheckinEvent extends EmployeeEvent {}
-
-class CheckOutEvent extends EmployeeEvent {}
+class CheckInOrOutEvent extends EmployeeEvent {}
 
 class PickImageEvent extends EmployeeEvent {}
 

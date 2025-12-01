@@ -6,3 +6,5 @@ class Login extends AuthEvent{
 
   Login({required this.userName,required this.password});
 }
+
+class LogoutEvent extends AuthEvent{}

@@ -62,27 +62,41 @@ class _LoginScreenState extends State<LoginScreen> {
             SizedBox(
               height: 50,
               width: double.infinity,
-              child: BlocBuilder<AuthBloc, AuthState>(
+              child: BlocConsumer<AuthBloc, AuthState>(
+                listener: (context, state) {
+                  if (state.token != null) {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CheckInCheckOutPage(),
+                      ),
+                    );
+
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text('Login succesful')));
+                  } else if (!state.isLoading && state.user == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Login failed! Invalid username or password',
+                        ),
+                      ),
+                    );
+                  }
+                },
                 builder: (context, state) {
                   return ElevatedButton(
-                    onPressed: () {
-                      context.read<AuthBloc>().add(
-                        Login(
-                          userName: usernameController.text.trim(),
-                          password: passwordController.text.trim(),
-                        ),
-                      );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Login succesful')),
-                      );
-
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => CheckInCheckOutPage(),
-                        ),
-                      );
-                    },
+                    onPressed: state.isLoading
+                        ? null
+                        : () {
+                            context.read<AuthBloc>().add(
+                              Login(
+                                userName: usernameController.text.trim(),
+                                password: passwordController.text.trim(),
+                              ),
+                            );
+                          },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.black,
                     ),

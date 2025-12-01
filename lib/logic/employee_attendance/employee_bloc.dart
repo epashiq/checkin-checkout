@@ -1,6 +1,6 @@
+
 import 'dart:developer';
 import 'dart:io';
-
 import 'package:bloc_test/logic/employee_attendance/employee_event.dart';
 import 'package:bloc_test/logic/employee_attendance/employee_state.dart';
 import 'package:bloc_test/model/employee_check_in_model.dart';
@@ -38,104 +38,55 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
       emit(state.copyWith(selectedOdometer: event.odometer));
     });
 
-    on<CheckinEvent>(onCheckin);
-
-    on<CheckOutEvent>(onCheckout);
-
-    on<FetchEmployeeStatusEvent>((event, emit) async {
-      emit(state.copyWith(isLoading: false, message: null));
-      try {
-        final statusData = await checkInService.getStatus();
-
-        emit(
-          state.copyWith(
-            isCheckedIn: statusData.logType == "IN",
-            lastCheckIntime: statusData.logType == "IN"
-                ? statusData.time
-                : state.lastCheckIntime,
-            lastCheckOuttime: statusData.logType == "OUT"
-                ? statusData.time
-                : state.lastCheckOuttime,
-            data: statusData,
-            isLoading: false,
-          ),
-        );
-        log("Employee Status Updated: $statusData");
-      } catch (e) {
-        emit(
-          state.copyWith(isLoading: false, message: "Error fetching status"),
-        );
-        log("Status Fetch Error: $e");
-      }
-    });
+    on<FetchEmployeeStatusEvent>(fetchStatus);
+    on<CheckInOrOutEvent>(checkInOrOut);
   }
-  Future<void> onCheckin(
-    CheckinEvent event,
+
+  Future<void> fetchStatus(
+    FetchEmployeeStatusEvent event,
     Emitter<EmployeeState> emit,
   ) async {
     emit(state.copyWith(isLoading: true, message: null));
 
     try {
-      String? imageBase64;
-      String? imageOdoBase64;
+      final status = await checkInService.getStatus();
 
-      if (state.selectedImage != null) {
-        imageBase64 = await checkInService.imageToBase64(state.selectedImage!);
+      final isCurrentlyCheckedIn =
+          status.message?.currentStatus?.toUpperCase() == 'IN';
+
+      DateTime? lastCheckIn;
+      DateTime? lastCheckOut;
+
+      if (status.message?.checkInTime != null) {
+        lastCheckIn = DateTime.tryParse(status.message!.checkInTime!);
       }
 
-      if (state.selectedOdoImage != null) {
-        imageOdoBase64 = await checkInService.imageToBase64(
-          state.selectedOdoImage!,
-        );
+      if (status.message?.checkOutTime != null) {
+        lastCheckOut = DateTime.tryParse(status.message!.checkOutTime!);
       }
-
-      final model = EmployeeCheckInModel(
-        logType: "IN",
-        time: DateTime.now(),
-        image: imageBase64,
-        imageOdo: imageOdoBase64,
-        odometerValue: state.selectedOdometer,
-        fileType: "image",
-        latitude: '10.12345',
-        longitude: '76.54321',
-      );
-
-      log("🚀 Check-In Payload:");
-      log("Log Type: ${model.logType}");
-      log("Time: ${model.time}");
-      log("Odometer: ${model.odometerValue}");
-      log("Image: ${model.image != null ? 'Yes' : 'No'}");
-      log("Odometer Image: ${model.imageOdo != null ? 'Yes' : 'No'}");
-
-      final result = await checkInService.checkIn(model);
-
-      log(" Check-In Response: ${result.toString()}");
 
       emit(
         state.copyWith(
           isLoading: false,
-          isCheckedIn: true,
-          message: "Check In Success ",
-          data: result,
-          lastCheckIntime: DateTime.now(),
+          isCheckedIn: isCurrentlyCheckedIn,
+          lastCheckIntime: lastCheckIn,
+          lastCheckOuttime: lastCheckOut,
+          data: state.data,
         ),
       );
     } catch (e) {
-      log("Check In Error: $e");
-      final errorMessage = e.toString().replaceFirst('Exception', '');
-
+      log("Status Fetch Error: $e");
       emit(
         state.copyWith(
           isLoading: false,
-          isCheckedIn: state.isCheckedIn,
-          message: errorMessage,
+          message: e.toString().replaceFirst('Exception: ', ''),
         ),
       );
     }
   }
 
-  Future<void> onCheckout(
-    CheckOutEvent event,
+  Future<void> checkInOrOut(
+    CheckInOrOutEvent event,
     Emitter<EmployeeState> emit,
   ) async {
     emit(state.copyWith(isLoading: true, message: null));
@@ -154,8 +105,10 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
         );
       }
 
+      final nextLogType = state.isCheckedIn ? "OUT" : "IN";
+
       final model = EmployeeCheckInModel(
-        logType: "OUT",
+        logType: nextLogType,
         time: DateTime.now(),
         image: imageBase64,
         imageOdo: imageOdoBase64,
@@ -165,27 +118,29 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
         longitude: '76.54321',
       );
 
-      final result = await checkInService.checkOut(model);
+      final result = await checkInService.checkInOrOut(model);
 
       emit(
         state.copyWith(
           isLoading: false,
-          isCheckedIn: false,
-          message: "Check Out Success",
+          isCheckedIn: nextLogType == "IN",
+          message: "$nextLogType Success",
           data: result,
+          lastCheckIntime:
+              nextLogType == "IN" ? DateTime.now() : state.lastCheckIntime,
+          lastCheckOuttime:
+              nextLogType == "OUT" ? DateTime.now() : state.lastCheckOuttime,
           selectedImage: null,
           selectedOdoImage: null,
           selectedOdometer: null,
-          lastCheckOuttime: DateTime.now(),
         ),
       );
     } catch (e) {
-      log("Check out Error: $e");
-      final errorMessage = e.toString().replaceFirst('Exception', '');
+      log("Check In/Out Error: $e");
+      final errorMessage = e.toString().replaceFirst('Exception: ', '');
       emit(
         state.copyWith(
           isLoading: false,
-          isCheckedIn: state.isCheckedIn,
           message: errorMessage,
         ),
       );
