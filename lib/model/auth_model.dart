@@ -5,6 +5,7 @@
 import 'dart:convert';
 
 import 'package:hive/hive.dart';
+part 'auth_model.g.dart';
 
 AuthModel authModelFromJson(String str) => AuthModel.fromJson(json.decode(str));
 
@@ -247,3 +248,6 @@ class Permission {
         : List<dynamic>.from(permissions!.map((x) => x)),
   };
 }
+
+
+
